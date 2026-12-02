@@ -1,755 +1,1050 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>南投縣每月村里複式動員巡檢系統</title>
-  <!-- Tailwind CSS & Leaflet -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="孳生源複式" />
+  <meta name="theme-color" content="#0f766e" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <title>南投縣孳生源複式紀錄 App</title>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/piexifjs@1.0.6/piexif.min.js"></script>
   <style>
-    .ios-blur {
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --ok: #16a34a;
     }
-    .ios-blur-dark {
-      background: rgba(30, 30, 32, 0.85);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(96px + env(safe-area-inset-bottom));
     }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-    .leaflet-popup-content-wrapper {
-      background: rgba(255, 255, 255, 0.92) !important;
-      backdrop-filter: blur(25px) !important;
-      -webkit-backdrop-filter: blur(25px) !important;
-      border-radius: 1.25rem !important;
-      padding: 0 !important;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
-      border: 1px solid rgba(255, 255, 255, 0.6) !important;
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--primary); color: #fff;
+      padding: calc(14px + env(safe-area-inset-top)) 16px 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.12);
     }
-    .leaflet-popup-content {
-      margin: 0 !important;
-      line-height: 1.4 !important;
+    header h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    .tab-btn {
+      background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.35);
+      padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
     }
-    .leaflet-popup-tip {
-      background: rgba(255, 255, 255, 0.92) !important;
+    main { max-width: 680px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+    .card {
+      background: var(--card); border-radius: 16px; padding: 16px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06); border: 1px solid var(--border);
     }
-    .leaflet-container a.leaflet-popup-close-button {
-      top: 12px !important;
-      right: 12px !important;
-      width: 24px !important;
-      height: 24px !important;
-      color: #8E8E93 !important;
-      font: 16px/24px -apple-system, BlinkMacSystemFont, sans-serif !important;
-      background: rgba(0, 0, 0, 0.05) !important;
-      border-radius: 50% !important;
-      text-align: center !important;
-      padding: 0 !important;
+    .card-title { font-size: 16px; font-weight: 700; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+    .step-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 13px; font-weight: 700;
     }
-    @keyframes pulse-dot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.85); }
+    .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .photo-slot {
+      border: 2px dashed #cbd5e1; border-radius: 14px; background: #f8fafc;
+      overflow: hidden; display: flex; flex-direction: column; cursor: pointer;
     }
-    .pulse-dot { animation: pulse-dot 2s infinite ease-in-out; }
+    .photo-slot.filled { border-style: solid; border-color: var(--primary); }
+    .photo-preview {
+      aspect-ratio: 4 / 3; width: 100%; display: flex; align-items: center; justify-content: center;
+      flex-direction: column; color: var(--muted); font-size: 12px; background: #f8fafc; overflow: hidden;
+    }
+    .photo-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-label { text-align: center; font-size: 13px; font-weight: 600; padding: 7px 4px; background: #fff; border-top: 1px solid var(--border); }
+    .photo-slot input[type=file] { display: none; }
+    .word-pick-box { margin-top: 12px; padding: 12px; background: #f8fafc; border-radius: 12px; border: 1px solid var(--border); }
+    .word-pick-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+    .pick-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+    .pick-row span { font-size: 13px; color: var(--muted); white-space: nowrap; }
+    .seg-group { display: flex; gap: 6px; flex: 1; justify-content: flex-end; }
+    .seg-btn {
+      flex: 1; max-width: 82px; padding: 7px 6px; font-size: 13px; font-weight: 600;
+      border-radius: 9px; border: 1px solid var(--border); background: #fff; color: var(--text); cursor: pointer;
+    }
+    .seg-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .toggle-row {
+      margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 12px;
+      font-size: 13px; font-weight: 600; color: #115e59;
+    }
+    .toggle-row input { width: 20px; height: 20px; accent-color: var(--primary); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 13px; font-weight: 600; color: var(--muted); }
+    .field input, .field select {
+      width: 100%; padding: 11px 12px; font-size: 16px; border: 1px solid #cbd5e1;
+      border-radius: 11px; background: #fff; color: var(--text);
+    }
+    .roc-hint { font-size: 12px; color: var(--primary); font-weight: 600; }
+    .group-header {
+      background: #e2e8f0; padding: 8px 12px; border-radius: 10px; font-size: 13px;
+      font-weight: 700; margin: 10px 0 8px; color: #1e293b;
+    }
+    .cat-list { display: flex; flex-direction: column; gap: 8px; }
+    .cat-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: #fff;
+    }
+    .cat-item.nonzero { background: #f0fdfa; border-color: var(--primary); }
+    .cat-name { font-size: 14px; line-height: 1.35; flex: 1; }
+    .stepper { display: flex; align-items: center; gap: 6px; }
+    .step-btn {
+      width: 36px; height: 36px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc;
+      font-size: 20px; font-weight: 700; color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .step-btn.plus { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .step-val { width: 42px; text-align: center; font-size: 16px; font-weight: 700; border: 1px solid #cbd5e1; border-radius: 9px; padding: 6px 2px; }
+    .qual-row {
+      margin-top: 14px; display: flex; align-items: center; justify-content: space-between;
+      padding: 12px; background: #f8fafc; border-radius: 12px; border: 1px solid var(--border);
+    }
+    .total-text { font-size: 16px; font-weight: 800; color: var(--primary); }
+    .qual-btns { display: flex; gap: 8px; }
+    .qual-btn { padding: 8px 14px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .qual-btn.active-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .qual-btn.active-ng { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .bottom-bar {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); z-index: 30;
+    }
+    .submit-btn {
+      width: 100%; max-width: 680px; margin: 0 auto; display: block; padding: 15px;
+      border-radius: 14px; border: none; background: var(--primary); color: #fff;
+      font-size: 17px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(15, 118, 110, 0.25);
+    }
+    .submit-btn:disabled { background: #94a3b8; box-shadow: none; }
+    .btn-outline {
+      width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--primary);
+      background: #fff; color: var(--primary); font-size: 15px; font-weight: 700; cursor: pointer; text-align: center;
+    }
+    .btn-sm {
+      padding: 7px 11px; border-radius: 8px; border: none; background: var(--primary); color: #fff;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .btn-sm.outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+    .btn-sm.danger { background: #fee2e2; color: var(--danger); }
+    .queue-item {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: #f8fafc;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .queue-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .queue-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+      display: none; align-items: center; justify-content: center; padding: 18px; z-index: 50;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      background: #fff; border-radius: 18px; padding: 20px; width: 100%; max-width: 420px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.22);
+    }
+    .modal h2 { margin: 0 0 10px; font-size: 19px; color: var(--primary); }
+    .modal p { margin: 6px 0; font-size: 14px; line-height: 1.55; word-break: break-all; }
+    .modal-actions { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .hidden { display: none !important; }
   </style>
 </head>
-<body class="bg-[#F2F2F7] font-sans antialiased text-[#1C1C1E] select-none overflow-hidden h-screen w-screen">
-
-  <!-- 滿版地圖容器 -->
-  <div id="map" class="absolute inset-0 z-0"></div>
-
-  <!-- 頂部浮動 HUD 戰情膠囊列 -->
-  <header class="absolute top-4 left-4 right-4 z-20 flex flex-col gap-2 pointer-events-none">
-    <div class="ios-blur rounded-2xl p-3 shadow-lg border border-white/60 pointer-events-auto flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <span class="bg-[#007AFF] text-white text-xs font-bold px-2 py-1 rounded-lg">投</span>
-        <div>
-          <h1 class="text-sm font-bold leading-tight">村里複式動員巡檢</h1>
-          <p id="hudProgress" class="text-[10px] text-gray-500 font-medium">讀取進度中...</p>
-        </div>
-      </div>
-      <!-- 月份選擇器 -->
-      <div class="flex items-center gap-1.5 bg-gray-200/70 p-1 rounded-xl">
-        <select id="monthSelect" onchange="onMonthChange()" class="bg-transparent text-xs font-bold text-gray-800 pr-1 pl-2 py-0.5 focus:outline-none cursor-pointer">
-          <option value="1">115年 01月</option>
-          <option value="2">115年 02月</option>
-          <option value="3">115年 03月</option>
-          <option value="4">115年 04月</option>
-          <option value="5">115年 05月</option>
-          <option value="6">115年 06月</option>
-          <option value="7">115年 07月</option>
-          <option value="8">115年 08月</option>
-          <option value="9" selected>115年 09月</option>
-          <option value="10">115年 10月</option>
-          <option value="11">115年 11月</option>
-          <option value="12">115年 12月</option>
-        </select>
-      </div>
-    </div>
-
-    <!-- 13 鄉鎮動態膠囊橫向滑動列 -->
-    <div id="townshipPillBar" class="pointer-events-auto flex gap-1.5 overflow-x-auto no-scrollbar py-1"></div>
+<body>
+  <header>
+    <h1>孳生源複式紀錄表</h1>
+    <button type="button" class="tab-btn" id="toggle-queue-btn">已暫存清單 (<span id="queue-count">0</span>)</button>
   </header>
 
-  <!-- 右側懸浮控制鈕群 (FAB) -->
-  <aside class="absolute right-4 bottom-8 z-20 flex flex-col gap-3 pointer-events-auto">
-    <button onclick="toggleDrawer(true)" class="relative w-12 h-12 rounded-full ios-blur shadow-xl border border-white/80 flex items-center justify-center text-gray-700 active:scale-95 transition">
-      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
-      <span id="pendingBadge" class="hidden absolute -top-1 -right-1 bg-[#FF3B30] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border-2 border-white">0</span>
-    </button>
-    <button onclick="locateUser()" class="w-12 h-12 rounded-full ios-blur shadow-xl border border-white/80 flex items-center justify-center text-[#007AFF] active:scale-95 transition">
-      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0013 3.06V1h-2v2.06A8.994 8.994 0 003.06 11H1v2h2.06A8.994 8.994 0 0011 20.94V23h2v-2.06A8.994 8.994 0 0020.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
-    </button>
-    <button onclick="loadVillageData()" class="w-12 h-12 rounded-full ios-blur shadow-xl border border-white/80 flex items-center justify-center text-gray-700 active:scale-95 transition">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-    </button>
-  </aside>
-
-  <!-- 右側滑出式任務清單抽屜 -->
-  <div id="listDrawer" class="fixed inset-y-0 right-0 z-30 w-full max-w-sm bg-[#F2F2F7] shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
-    <div class="ios-blur px-4 py-3 border-b border-gray-200 flex items-center justify-between">
-      <h2 class="text-base font-bold text-gray-900">村里任務清單</h2>
-      <button onclick="toggleDrawer(false)" class="w-8 h-8 rounded-full bg-gray-200/80 flex items-center justify-center text-gray-600 font-bold active:scale-90">✕</button>
-    </div>
-    <div id="villageCardContainer" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
-  </div>
-  <div id="drawerOverlay" onclick="toggleDrawer(false)" class="fixed inset-0 bg-black/40 z-25 hidden"></div>
-
-  <!-- 巡檢詳細填報彈窗 (Bottom Sheet) -->
-  <div id="inspectionModal" class="fixed inset-0 z-40 hidden flex items-end justify-center">
-    <div onclick="closeInspectionModal()" class="absolute inset-0 bg-black/50 backdrop-blur-xs"></div>
-    <div class="relative w-full max-w-lg max-h-[92vh] bg-white rounded-t-3xl shadow-2xl flex flex-col overflow-hidden z-10 animate-in slide-in-from-bottom duration-300">
-      <div class="flex flex-col items-center pt-3 pb-2 px-4 border-b border-gray-100 bg-[#F9F9FB]">
-        <div class="w-10 h-1 bg-gray-300 rounded-full mb-2"></div>
-        <div class="w-full flex items-center justify-between">
-          <h3 id="modalTitle" class="text-base font-bold text-gray-900">抽查紀錄填報</h3>
-          <button onclick="closeInspectionModal()" class="w-7 h-7 bg-gray-200 rounded-full text-gray-500 font-bold flex items-center justify-center active:scale-90">✕</button>
-        </div>
+  <main id="form-view">
+    <!-- 步驟 1 -->
+    <section class="card">
+      <div class="card-title"><span class="step-badge">1</span>上傳時間相機照片（清理前／中／後）</div>
+      <div class="photo-grid">
+        <label class="photo-slot" id="slot-before">
+          <div class="photo-preview" id="prev-before"><span>＋ 點此選擇</span><span>清理前</span></div>
+          <div class="photo-label">清理前.jpg</div>
+          <input type="file" id="file-before" accept="image/*" />
+        </label>
+        <label class="photo-slot" id="slot-during">
+          <div class="photo-preview" id="prev-during"><span>＋ 點此選擇</span><span>清理中</span></div>
+          <div class="photo-label">清理中.jpg</div>
+          <input type="file" id="file-during" accept="image/*" />
+        </label>
+        <label class="photo-slot" id="slot-after">
+          <div class="photo-preview" id="prev-after"><span>＋ 點此選擇</span><span>清理後</span></div>
+          <div class="photo-label">清理後.jpg</div>
+          <input type="file" id="file-after" accept="image/*" />
+        </label>
       </div>
 
-      <div class="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
-        <!-- 基本資訊 -->
-        <div class="bg-gray-50 p-3 rounded-2xl border border-gray-200/80 space-y-1.5">
-          <div class="flex justify-between"><span class="text-gray-500 font-medium">檢查村里</span><span id="formVillageFull" class="font-bold text-gray-800">--</span></div>
-          <div class="flex justify-between"><span class="text-gray-500 font-medium">檢查時間</span><span id="formDate" class="font-bold text-gray-800">--</span></div>
-          <div class="flex justify-between"><span class="text-gray-500 font-medium">檢查案號</span><span class="text-gray-400 font-mono italic">（留空，待系統核發後手動填寫）</span></div>
-          <div class="flex justify-between"><span class="text-gray-500 font-medium">檢查單位</span><span class="font-bold text-gray-800">南投縣政府環境保護局</span></div>
-        </div>
-
-        <!-- 20 項缺失智慧選擇區 -->
-        <div class="bg-white p-3 rounded-2xl border border-gray-200 space-y-2">
-          <label class="block font-bold text-gray-800">登革熱孳生源容器缺失紀錄</label>
-          <div class="flex gap-2">
-            <select id="itemSelector" class="flex-1 bg-gray-100 p-2 rounded-xl border border-gray-200 font-medium focus:outline-none focus:border-[#007AFF]">
-              <option value="">＋ 選擇發現之缺失容器項目...</option>
-              <optgroup label="一、室外容器或雜物 (13項)">
-                <option value="out_1">1, 空瓶、空罐…等</option>
-                <option value="out_2">2, 甕、壺(陶瓷水缸等)</option>
-                <option value="out_3">3, 鍋、壺、冷氣接水桶</option>
-                <option value="out_4">4, 杯子、碟子、盤子、碗、破裂磁器面盆</option>
-                <option value="out_5">5, 空保麗龍、馬槽水…等</option>
-                <option value="out_6">6, 桶子(鐵桶、塑膠桶、寵物水盤）</option>
-                <option value="out_7">7, 椰子殼、椰子葉捲、…等</option>
-                <option value="out_8">8, 廢輪胎</option>
-                <option value="out_9">9, 廢傢俱</option>
-                <option value="out_10">10, 廢帆布</option>
-                <option value="out_11">11, 空地未整理</option>
-                <option value="out_12">12, 空屋未整理</option>
-                <option value="out_13">13, 其他(任何廢棄的容器或雜物）</option>
-              </optgroup>
-              <optgroup label="二、住宅內外容器 (7項)">
-                <option value="in_1">1, 插花容器(花盆、花瓶等）</option>
-                <option value="in_2">2, 貯水容器、曬衣架固定物</option>
-                <option value="in_3">3, 積水的地下室</option>
-                <option value="in_4">4, 輪胎或排水管、水塔</option>
-                <option value="in_5">5, 冰箱除霜底盤(水盤)</option>
-                <option value="in_6">6, 盆栽植物墊盤(水盤）</option>
-                <option value="in_7">7, 其他日常用容器或戶外積水容器</option>
-              </optgroup>
-            </select>
-            <button onclick="addItem()" class="bg-[#007AFF] text-white px-3 py-2 rounded-xl font-bold active:scale-95">新增</button>
-          </div>
-          <div id="selectedItemsContainer" class="space-y-1.5 pt-1">
-            <p id="emptyItemTip" class="text-gray-400 italic text-center py-2">現場無任何缺失 (全部 0 處)</p>
+      <div class="word-pick-box">
+        <div class="word-pick-title">勾選要放入 Word 底部左右兩格的照片：</div>
+        <div class="pick-row">
+          <span>Word 左圖</span>
+          <div class="seg-group" id="pick-left">
+            <button type="button" class="seg-btn active" data-val="before">清理前</button>
+            <button type="button" class="seg-btn" data-val="during">清理中</button>
+            <button type="button" class="seg-btn" data-val="after">清理後</button>
           </div>
         </div>
-
-        <!-- 總計與判定 -->
-        <div class="bg-gray-50 p-3 rounded-2xl border border-gray-200 flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <span class="font-bold text-gray-700">缺失總計：</span>
-            <span id="totalCountDisplay" class="text-base font-bold text-[#FF3B30]">0</span>
-            <span class="text-gray-500 font-bold">處</span>
-          </div>
-          <div class="flex items-center gap-3">
-            <label class="flex items-center gap-1 cursor-pointer">
-              <input type="radio" name="qualifyRadio" value="合格" checked class="text-[#34C759] focus:ring-0">
-              <span class="font-bold text-gray-800">合格 (現場改善)</span>
-            </label>
-            <label class="flex items-center gap-1 cursor-pointer">
-              <input type="radio" name="qualifyRadio" value="不合格" class="text-[#FF3B30] focus:ring-0">
-              <span class="font-bold text-gray-800">不合格</span>
-            </label>
-          </div>
-        </div>
-
-        <!-- iOS 雙鏡頭照片卡片區 -->
-        <div class="grid grid-cols-2 gap-3">
-          <!-- 改善前照片卡片 -->
-          <div id="cardBefore" class="bg-white border-2 border-dashed border-gray-300 rounded-2xl p-2.5 flex flex-col items-center justify-center text-center relative overflow-hidden min-h-[145px] transition-all">
-            <!-- 未選取佔位 -->
-            <div id="beforePlaceholder" onclick="openPhotoPicker('before')" class="space-y-1.5 cursor-pointer py-4 w-full flex flex-col items-center justify-center">
-              <div class="w-10 h-10 rounded-full bg-blue-50 text-[#007AFF] flex items-center justify-center text-xl">📸</div>
-              <p class="font-bold text-gray-800 text-xs">改善前相片</p>
-              <p class="text-[10px] text-gray-400">點擊拍照或選取</p>
-            </div>
-            <!-- 已上傳預覽 -->
-            <div id="beforePreviewContainer" class="hidden absolute inset-0 w-full h-full group">
-              <img id="beforeImg" onclick="viewFullscreenImage('before')" class="w-full h-full object-cover cursor-pointer">
-              <button onclick="removeImage('before', event)" class="absolute top-2 right-2 w-7 h-7 bg-black/60 text-white rounded-full flex items-center justify-center font-bold text-xs shadow-md active:scale-90">✕</button>
-              <div class="absolute bottom-1.5 left-2 right-2 bg-black/50 backdrop-blur-xs text-white text-[9px] py-0.5 rounded px-1.5 truncate pointer-events-none">改善前 (點擊放大)</div>
-            </div>
-            <!-- 處理中 Spinner -->
-            <div id="beforeSpinner" class="hidden absolute inset-0 bg-white/80 backdrop-blur-xs flex flex-col items-center justify-center gap-1 z-10">
-              <div class="w-5 h-5 border-2 border-[#007AFF] border-t-transparent rounded-full animate-spin"></div>
-              <span class="text-[10px] text-gray-500 font-bold">處理中...</span>
-            </div>
-          </div>
-
-          <!-- 改善後照片卡片 -->
-          <div id="cardAfter" class="bg-white border-2 border-dashed border-gray-300 rounded-2xl p-2.5 flex flex-col items-center justify-center text-center relative overflow-hidden min-h-[145px] transition-all">
-            <!-- 未選取佔位 -->
-            <div id="afterPlaceholder" onclick="openPhotoPicker('after')" class="space-y-1.5 cursor-pointer py-4 w-full flex flex-col items-center justify-center">
-              <div class="w-10 h-10 rounded-full bg-blue-50 text-[#007AFF] flex items-center justify-center text-xl">📸</div>
-              <p class="font-bold text-gray-800 text-xs">改善後相片</p>
-              <p class="text-[10px] text-gray-400">點擊拍照或選取</p>
-            </div>
-            <!-- 已上傳預覽 -->
-            <div id="afterPreviewContainer" class="hidden absolute inset-0 w-full h-full group">
-              <img id="afterImg" onclick="viewFullscreenImage('after')" class="w-full h-full object-cover cursor-pointer">
-              <button onclick="removeImage('after', event)" class="absolute top-2 right-2 w-7 h-7 bg-black/60 text-white rounded-full flex items-center justify-center font-bold text-xs shadow-md active:scale-90">✕</button>
-              <div class="absolute bottom-1.5 left-2 right-2 bg-black/50 backdrop-blur-xs text-white text-[9px] py-0.5 rounded px-1.5 truncate pointer-events-none">改善後 (點擊放大)</div>
-            </div>
-            <!-- 處理中 Spinner -->
-            <div id="afterSpinner" class="hidden absolute inset-0 bg-white/80 backdrop-blur-xs flex flex-col items-center justify-center gap-1 z-10">
-              <div class="w-5 h-5 border-2 border-[#007AFF] border-t-transparent rounded-full animate-spin"></div>
-              <span class="text-[10px] text-gray-500 font-bold">處理中...</span>
-            </div>
+        <div class="pick-row">
+          <span>Word 右圖</span>
+          <div class="seg-group" id="pick-right">
+            <button type="button" class="seg-btn" data-val="before">清理前</button>
+            <button type="button" class="seg-btn" data-val="during">清理中</button>
+            <button type="button" class="seg-btn active" data-val="after">清理後</button>
           </div>
         </div>
       </div>
 
-      <!-- 底部操作列 -->
-      <div class="p-4 bg-white border-t border-gray-100">
-        <button id="submitBtn" onclick="submitInspection()" class="w-full bg-[#007AFF] text-white py-3 rounded-2xl font-bold text-sm shadow-md active:scale-98 transition flex items-center justify-center gap-2">
-          <span>提交巡檢並排程產檔</span>
-        </button>
+      <label class="toggle-row">
+        <span>自動將 3 張照片「拍攝日期 (EXIF)」改為當下時間</span>
+        <input type="checkbox" id="rewrite-exif" checked />
+      </label>
+    </section>
+
+    <!-- 步驟 2 -->
+    <section class="card">
+      <div class="card-title"><span class="step-badge">2</span>檢查基本資料</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>檔案序號</label>
+          <input type="text" id="seq-no" value="01" placeholder="例：01" />
+        </div>
+        <div class="field">
+          <label>檢查時間</label>
+          <input type="date" id="insp-date" />
+          <div class="roc-hint" id="roc-preview"></div>
+        </div>
+        <div class="field full">
+          <label>檢查案號</label>
+          <input type="text" id="case-number" placeholder="例：JD2026120200585" />
+        </div>
+        <div class="field">
+          <label>鄉鎮市（南投縣）</label>
+          <select id="township"></select>
+        </div>
+        <div class="field">
+          <label>村里名稱</label>
+          <input type="text" id="village" placeholder="例：林尾里、大庄村" />
+        </div>
+        <div class="field full">
+          <label>檢查單位</label>
+          <input type="text" id="inspector-unit" value="南投縣政府環境保護局" />
+        </div>
+      </div>
+    </section>
+
+    <!-- 步驟 3 -->
+    <section class="card">
+      <div class="card-title"><span class="step-badge">3</span>選擇孳生源類別與處數</div>
+      <div id="categories-container"></div>
+      <div class="qual-row">
+        <div class="total-text">總計：<span id="total-count">0</span> 處</div>
+        <div class="qual-btns">
+          <button type="button" class="qual-btn active-ok" id="btn-ok">☑ 合格</button>
+          <button type="button" class="qual-btn" id="btn-ng">□ 不合格</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 已產出暫存清單（可累積多筆一次打包總 ZIP） -->
+  <main id="queue-view" class="hidden">
+    <section class="card">
+      <div class="card-title" style="justify-content:space-between;">
+        <span>已產出檔案清單（本機暫存）</span>
+        <button type="button" class="btn-sm outline" id="back-to-form-btn">返回填寫</button>
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin:0 0 12px;">
+        每筆 ZIP 解壓縮皆為結構 A：外層放 Word 檔，旁邊放「鄉鎮市-村里」照片資料夾（內含 清理前.jpg／清理中.jpg／清理後.jpg）。
+      </p>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <button type="button" class="btn-sm" id="export-all-btn" style="flex:1;padding:11px;">一次打包全部村里成 1 個總 ZIP</button>
+        <button type="button" class="btn-sm danger" id="clear-all-btn">清空</button>
+      </div>
+      <div id="queue-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </section>
+  </main>
+
+  <div class="bottom-bar" id="bottom-bar">
+    <button type="button" class="submit-btn" id="generate-btn">產出 Word 與照片資料夾（結構 A）</button>
+  </div>
+
+  <!-- 產檔完成視窗 -->
+  <div class="modal-backdrop" id="result-modal">
+    <div class="modal">
+      <h2>產檔完成！</h2>
+      <p id="modal-summary"></p>
+      <div class="modal-actions">
+        <button type="button" class="submit-btn" id="modal-share-btn">分享／存到 LINE・iCloud・雲端硬碟</button>
+        <button type="button" class="btn-outline" id="modal-download-zip-btn">直接下載 ZIP（含 Word＋照片資料夾）</button>
+        <button type="button" class="btn-outline" id="modal-download-docx-btn">只下載 Word 檔 (.docx)</button>
+        <button type="button" class="btn-outline" style="border-color:#cbd5e1;color:#475569;" id="modal-next-btn">繼續填寫下一筆（自動序號 +1）</button>
       </div>
     </div>
   </div>
 
-  <!-- iOS 原生 Action Sheet 選單 -->
-  <div id="actionSheetModal" class="fixed inset-0 z-50 hidden flex items-end justify-center">
-    <div onclick="closeActionSheet()" class="absolute inset-0 bg-black/40 backdrop-blur-xs"></div>
-    <div class="relative w-full max-w-sm p-4 space-y-2 z-10 animate-in slide-in-from-bottom duration-200">
-      <div class="bg-white/90 ios-blur rounded-2xl overflow-hidden shadow-xl border border-white/60">
-        <div id="actionSheetTitle" class="py-2.5 text-center text-xs font-semibold text-gray-400 border-b border-gray-100">選擇相片來源</div>
-        <button onclick="triggerFilePicker('camera')" class="w-full py-3.5 text-center text-sm font-semibold text-[#007AFF] active:bg-gray-100 border-b border-gray-100 flex items-center justify-center gap-2">
-          <span>📷 拍攝現場相片</span>
-        </button>
-        <button onclick="triggerFilePicker('album')" class="w-full py-3.5 text-center text-sm font-semibold text-[#007AFF] active:bg-gray-100 flex items-center justify-center gap-2">
-          <span>🖼️ 從照片圖庫選取</span>
-        </button>
-      </div>
-      <button onclick="closeActionSheet()" class="w-full py-3.5 bg-white rounded-2xl text-center text-sm font-bold text-gray-800 shadow-lg active:bg-gray-100">取消</button>
-    </div>
-  </div>
-
-  <!-- 全螢幕相片 Lightbox 預覽 -->
-  <div id="lightboxModal" onclick="closeLightbox()" class="fixed inset-0 z-50 hidden bg-black/95 flex items-center justify-center p-4">
-    <img id="lightboxImg" class="max-w-full max-h-[90vh] object-contain rounded-xl shadow-2xl">
-    <button onclick="closeLightbox()" class="absolute top-6 right-6 w-9 h-9 bg-white/20 text-white rounded-full flex items-center justify-center font-bold text-base">✕</button>
-  </div>
-
-  <!-- 隱藏原生 File Inputs (相機與圖庫雙通道) -->
-  <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="onFileSelected(this)">
-  <input type="file" id="albumInput" accept="image/*" class="hidden" onchange="onFileSelected(this)">
-
-  <!-- iOS Toast 提示 -->
-  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none hidden transition-all duration-300">
-    <div id="toastInner" class="ios-blur-dark text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2 border border-white/20">
-      <span id="toastIcon">✓</span>
-      <span id="toastMsg">提示訊息</span>
-    </div>
-  </div>
-
-  <!-- JavaScript 核心腳本 -->
   <script>
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbx3LPVS6kktJHfY3RdyRJZey6FKoR32adalS0mhNOXTkcqr83Bs0Duvhw8c_7U8Mzc/exec";
+    const W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    const XML_NS = "http://www.w3.org/XML/1998/namespace";
 
-    const TOWN_COORDS = {
-      '南投市': [23.9099, 120.6853], '埔里鎮': [23.9664, 120.9695], '草屯鎮': [23.9822, 120.6845],
-      '竹山鎮': [23.7576, 120.6846], '集集鎮': [23.8291, 120.7836], '名間鄉': [23.8384, 120.7027],
-      '鹿谷鄉': [23.7431, 120.7528], '中寮鄉': [23.8787, 120.7671], '魚池鄉': [23.8961, 120.9360],
-      '國姓鄉': [24.0416, 120.8585], '水里鄉': [23.8118, 120.8557], '信義鄉': [23.6934, 120.8553],
-      '仁愛鄉': [24.0244, 121.1336]
+    const TOWNSHIPS = [
+      "南投市", "埔里鎮", "草屯鎮", "竹山鎮", "集集鎮",
+      "名間鄉", "鹿谷鄉", "中寮鄉", "魚池鄉", "國姓鄉",
+      "水里鄉", "信義鄉", "仁愛鄉"
+    ];
+
+    const GROUP_TITLES = {
+      1: "一、室外堆置或廢棄下列容器或雜物，未清除或未整理維護：",
+      2: "二、住宅內外有下列容器、雜物或場所，積水未洗刷乾淨："
     };
-    const ALL_TOWNS = ['全部', '南投市', '埔里鎮', '草屯鎮', '竹山鎮', '集集鎮', '名間鄉', '鹿谷鄉', '中寮鄉', '魚池鄉', '國姓鄉', '水里鄉', '信義鄉', '仁愛鄉'];
 
-    let map;
-    let markers = [];
-    let villageData = [];
-    let currentTownFilter = '全部';
-    let currentTask = null;
-    let activeItems = {};
-    let imgBeforeBase64 = "";
-    let imgAfterBase64 = "";
-    let activeTargetSlot = null; // 'before' 或 'after'
+    const CATEGORIES = [
+      { id: "1_1", group: 1, rowIdx: 3, no: "1", label: "空瓶、空罐…等" },
+      { id: "1_2", group: 1, rowIdx: 4, no: "2", label: "甕、壺(陶瓷水缸等)" },
+      { id: "1_3", group: 1, rowIdx: 5, no: "3", label: "鍋、壺、冷氣接水桶" },
+      { id: "1_4", group: 1, rowIdx: 6, no: "4", label: "杯子、碟子、盤子、碗、破裂磁器面盆" },
+      { id: "1_5", group: 1, rowIdx: 7, no: "5", label: "空保麗龍、馬槽水…等" },
+      { id: "1_6", group: 1, rowIdx: 8, no: "6", label: "桶子(鐵桶、塑膠桶、寵物水盤）" },
+      { id: "1_7", group: 1, rowIdx: 9, no: "7", label: "椰子殼、椰子葉捲、…等" },
+      { id: "1_8", group: 1, rowIdx: 10, no: "8", label: "廢輪胎" },
+      { id: "1_9", group: 1, rowIdx: 11, no: "9", label: "廢傢俱" },
+      { id: "1_10", group: 1, rowIdx: 12, no: "10", label: "廢帆布" },
+      { id: "1_11", group: 1, rowIdx: 13, no: "11", label: "空地未整理" },
+      { id: "1_12", group: 1, rowIdx: 14, no: "12", label: "空屋未整理" },
+      { id: "1_13", group: 1, rowIdx: 15, no: "13", label: "其他(任何廢棄的容器或雜物）" },
+      { id: "2_1", group: 2, rowIdx: 17, no: "1", label: "插花容器(花盆、花瓶等）" },
+      { id: "2_2", group: 2, rowIdx: 18, no: "2", label: "貯水容器(水缸、貯水槽、澆水槽、水桶及其他積水容器如寵物水盤)、曬衣架固定物" },
+      { id: "2_3", group: 2, rowIdx: 19, no: "3", label: "積水的地下室" },
+      { id: "2_4", group: 2, rowIdx: 20, no: "4", label: "輪胎或排水管、水塔" },
+      { id: "2_5", group: 2, rowIdx: 21, no: "5", label: "冰箱除霜底盤(水盤)" },
+      { id: "2_6", group: 2, rowIdx: 22, no: "6", label: "盆栽植物墊盤(水盤）" },
+      { id: "2_7", group: 2, rowIdx: 23, no: "7", label: "其他日常用容器或戶外積水容器(有積水處如竹筒、樹洞等)" }
+    ];
 
-    window.addEventListener('DOMContentLoaded', () => {
-      map = L.map('map', { zoomControl: false }).setView([23.9037, 120.85], 11);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        maxZoom: 18,
-        attribution: '&copy; CartoDB'
-      }).addTo(map);
+    const state = {
+      wordLeft: "before",
+      wordRight: "after",
+      isQualified: true,
+      counts: {},
+      templateBuf: null,
+      lastResult: null,
+    };
 
-      renderTownshipPills();
-      loadVillageData();
-    });
+    // ================= IndexedDB 暫存（支援多筆累積一次打包） =================
+    const DB_NAME = "DengueInspectionDB";
+    const STORE_NAME = "records";
 
-    function renderTownshipPills() {
-      const bar = document.getElementById('townshipPillBar');
-      bar.innerHTML = ALL_TOWNS.map(t => {
-        const active = (t === currentTownFilter);
-        return `<button onclick="filterByTown('${t}')" class="px-3 py-1.5 rounded-full text-xs font-bold transition-all shadow-sm ${
-          active ? 'bg-[#007AFF] text-white shadow-blue-500/30' : 'ios-blur text-gray-700 border border-white/80'
-        }">${t}</button>`;
-      }).join('');
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(STORE_NAME)) {
+            req.result.createObjectStore(STORE_NAME, { keyPath: "id" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
     }
 
-    function filterByTown(town) {
-      currentTownFilter = town;
-      renderTownshipPills();
-      renderMarkersAndList();
-      if (town !== '全部' && TOWN_COORDS[town]) {
-        map.flyTo(TOWN_COORDS[town], 13, { duration: 1.2 });
-      } else {
-        map.flyTo([23.9037, 120.85], 11, { duration: 1.2 });
+    async function dbAdd(record) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put(record);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function dbGetAll() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result.sort((a, b) => b.createdAt - a.createdAt));
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbDelete(id) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function dbClear() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    // ================= 影像處理與 EXIF 拍攝日期改寫引擎 =================
+    function formatExifDateTime(dt) {
+      const p = n => String(n).padStart(2, "0");
+      return `${dt.getFullYear()}:${p(dt.getMonth()+1)}:${p(dt.getDate())} ${p(dt.getHours())}:${p(dt.getMinutes())}:${p(dt.getSeconds())}`;
+    }
+
+    function dataUrlToUint8Array(dataUrl) {
+      const base64 = dataUrl.split(",")[1];
+      const bin = atob(base64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return arr;
+    }
+
+    function loadImageFromFile(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = (e) => { URL.revokeObjectURL(url); reject(new Error("圖片讀取失敗，請確認格式")); };
+        img.src = url;
+      });
+    }
+
+    async function processPhotoWithExif(file, nowDate, rewriteExif) {
+      const img = await loadImageFromFile(file);
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0);
+      let jpegDataUrl = canvas.toDataURL("image/jpeg", 0.94);
+
+      if (rewriteExif && typeof piexif !== "undefined") {
+        const dtStr = formatExifDateTime(nowDate);
+        const exifObj = {
+          "0th": {
+            [piexif.ImageIFD.DateTime]: dtStr,
+            [piexif.ImageIFD.Orientation]: 1,
+          },
+          "Exif": {
+            [piexif.ExifIFD.DateTimeOriginal]: dtStr,
+            [piexif.ExifIFD.DateTimeDigitized]: dtStr,
+          },
+          "GPS": {},
+          "1st": {},
+          "thumbnail": null
+        };
+        const exifBytes = piexif.dump(exifObj);
+        jpegDataUrl = piexif.insert(exifBytes, jpegDataUrl);
       }
+      return {
+        img,
+        bytes: dataUrlToUint8Array(jpegDataUrl),
+      };
     }
 
-    async function loadVillageData() {
-      showToast("🔄 同步中...", "info");
-      const month = document.getElementById('monthSelect').value;
-      try {
-        const resp = await fetch(`${GAS_API_URL}?action=get_villages&month=${month}`);
-        const res = await resp.json();
-        if (res.status === 'success') {
-          villageData = res.data;
-          renderMarkersAndList();
-          updateProgressHUD();
-          showToast("資料已更新", "success");
+    function prepareWord4x3Bytes(img, targetW = 1024, targetH = 768) {
+      const w = img.naturalWidth;
+      const h = img.naturalHeight;
+      const targetRatio = targetW / targetH;
+      const currRatio = w / h;
+      let sx = 0, sy = 0, sw = w, sh = h;
+      if (Math.abs(currRatio - targetRatio) > 0.02) {
+        if (currRatio > targetRatio) {
+          sw = Math.round(h * targetRatio);
+          sx = Math.floor((w - sw) / 2);
         } else {
-          showToast("載入失敗: " + res.message, "error");
+          sh = Math.round(w / targetRatio);
+          sy = Math.floor((h - sh) / 2);
         }
-      } catch (err) {
-        showToast("網路異常，無法讀取試算表", "error");
       }
+      const canvas = document.createElement("canvas");
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+      return dataUrlToUint8Array(canvas.toDataURL("image/jpeg", 0.90));
     }
 
-    function onMonthChange() {
-      loadVillageData();
+    // ================= Word 母版 XML 精準替換引擎 =================
+    function createW(xmlDoc, tag) {
+      return xmlDoc.createElementNS(W_NS, "w:" + tag);
     }
 
-    function renderMarkersAndList() {
-      markers.forEach(m => map.removeLayer(m));
-      markers = [];
+    function makeRPr(xmlDoc, opts = {}) {
+      const {
+        ascii = "Times New Roman",
+        eastAsia = "標楷體",
+        hAnsi = "Times New Roman",
+        cs = null,
+        sizeHalfPt = null,
+        bold = false,
+        underline = false,
+        hintEastAsia = true,
+      } = opts;
+      const rPr = createW(xmlDoc, "rPr");
+      const rFonts = createW(xmlDoc, "rFonts");
+      rFonts.setAttributeNS(W_NS, "w:ascii", ascii);
+      rFonts.setAttributeNS(W_NS, "w:eastAsia", eastAsia);
+      rFonts.setAttributeNS(W_NS, "w:hAnsi", hAnsi);
+      if (cs) rFonts.setAttributeNS(W_NS, "w:cs", cs);
+      if (hintEastAsia) rFonts.setAttributeNS(W_NS, "w:hint", "eastAsia");
+      rPr.appendChild(rFonts);
+      if (bold) rPr.appendChild(createW(xmlDoc, "b"));
+      if (sizeHalfPt !== null) {
+        const sz = createW(xmlDoc, "sz");
+        sz.setAttributeNS(W_NS, "w:val", String(sizeHalfPt));
+        rPr.appendChild(sz);
+        const szCs = createW(xmlDoc, "szCs");
+        szCs.setAttributeNS(W_NS, "w:val", String(sizeHalfPt));
+        rPr.appendChild(szCs);
+      }
+      if (underline) {
+        const u = createW(xmlDoc, "u");
+        u.setAttributeNS(W_NS, "w:val", "single");
+        rPr.appendChild(u);
+      }
+      return rPr;
+    }
 
-      const filtered = (currentTownFilter === '全部') 
-        ? villageData 
-        : villageData.filter(v => v.town === currentTownFilter || v.villageFull.includes(currentTownFilter));
+    function clearRuns(pEl) {
+      Array.from(pEl.childNodes).forEach(ch => {
+        if (ch.nodeType === 1 && ch.localName !== "pPr") {
+          pEl.removeChild(ch);
+        }
+      });
+    }
 
-      const cardContainer = document.getElementById('villageCardContainer');
-      cardContainer.innerHTML = "";
-      let pendingCount = 0;
+    function appendTextRun(xmlDoc, pEl, text, opts = {}) {
+      const r = createW(xmlDoc, "r");
+      r.appendChild(makeRPr(xmlDoc, opts));
+      const t = createW(xmlDoc, "t");
+      if (text.startsWith(" ") || text.endsWith(" ") || text.includes("　")) {
+        t.setAttributeNS(XML_NS, "xml:space", "preserve");
+      }
+      t.textContent = text;
+      r.appendChild(t);
+      pEl.appendChild(r);
+    }
 
-      filtered.forEach(v => {
-        if (!v.completed) pendingCount++;
+    function appendBrRun(xmlDoc, pEl) {
+      const r = createW(xmlDoc, "r");
+      r.appendChild(makeRPr(xmlDoc, { hintEastAsia: false }));
+      r.appendChild(createW(xmlDoc, "br"));
+      pEl.appendChild(r);
+    }
 
-        let latLng = TOWN_COORDS[v.town] || [23.9037, 120.6860];
-        latLng = [latLng[0] + (Math.random() - 0.5) * 0.015, latLng[1] + (Math.random() - 0.5) * 0.015];
+    function appendWingdingsChecked(xmlDoc, pEl) {
+      const r = createW(xmlDoc, "r");
+      r.appendChild(makeRPr(xmlDoc, { ascii: "標楷體", eastAsia: "標楷體", hAnsi: "標楷體", hintEastAsia: false }));
+      const sym = createW(xmlDoc, "sym");
+      sym.setAttributeNS(W_NS, "w:font", "Wingdings 2");
+      sym.setAttributeNS(W_NS, "w:char", "F052");
+      r.appendChild(sym);
+      pEl.appendChild(r);
+    }
 
-        const color = v.completed ? '#34C759' : '#FF9500';
-        const customIcon = L.divIcon({
-          className: 'custom-pin',
-          html: `<div style="background-color: ${color}; width: 18px; height: 18px; border-radius: 50%; border: 3px solid #FFFFFF; box-shadow: 0 4px 6px rgba(0,0,0,0.3);"></div>`,
-          iconSize: [18, 18],
-          iconAnchor: [9, 9]
-        });
+    function directChildren(el, localName) {
+      return Array.from(el.childNodes).filter(n => n.nodeType === 1 && n.localName === localName);
+    }
 
-        const marker = L.marker(latLng, { icon: customIcon }).addTo(map);
+    async function loadTemplateBuffer() {
+      if (state.templateBuf) return state.templateBuf;
+      const res = await fetch("./template.docx");
+      if (!res.ok) throw new Error("無法載入母版 template.docx，請確認檔案與 index.html 位於同一資料夾");
+      state.templateBuf = await res.arrayBuffer();
+      return state.templateBuf;
+    }
 
-        const popupHtml = `
-          <div class="p-3.5 space-y-2.5 min-w-[210px]">
-            <div class="flex items-center justify-between border-b border-gray-100 pb-2">
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#007AFF]">${v.town || '責任區'}</span>
-              <span class="inline-flex items-center gap-1 text-[11px] font-bold ${v.completed ? 'text-[#34C759]' : 'text-[#FF9500]'}">
-                <span class="w-2 h-2 rounded-full ${v.completed ? 'bg-[#34C759]' : 'bg-[#FF9500] pulse-dot'}"></span>
-                ${v.completed ? '已完成' : '待抽查'}
-              </span>
-            </div>
-            <div>
-              <h4 class="text-base font-extrabold text-gray-900">${v.village}</h4>
-              <p class="text-[10px] text-gray-500 font-medium">南投縣環保局責任區</p>
-              ${v.completed ? `<p class="text-[10px] text-[#34C759] font-bold mt-0.5">✓ 完成於 ${v.actualDate}</p>` : ''}
-            </div>
-            <div class="grid grid-cols-2 gap-1.5 pt-1">
-              <a href="https://www.google.com/maps/dir/?api=1&destination=${latLng[0]},${latLng[1]}" target="_blank" 
-                 class="bg-blue-50 text-[#007AFF] py-1.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1 active:scale-95 transition">
-                <span>導航</span>
-              </a>
-              <button onclick="openInspectionModal('${encodeURIComponent(JSON.stringify(v))}')" 
-                      class="bg-[#007AFF] text-white py-1.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1 shadow-sm active:scale-95 transition">
-                <span>${v.completed ? '檢視' : '抽查'}</span>
-              </button>
-            </div>
-          </div>
-        `;
-        marker.bindPopup(popupHtml);
-        markers.push(marker);
+    async function buildWordDocxBlob(params) {
+      const tplBuf = await loadTemplateBuffer();
+      const zip = await JSZip.loadAsync(tplBuf);
+      const xmlStr = await zip.file("word/document.xml").async("string");
+      const xmlDoc = new DOMParser().parseFromString(xmlStr, "application/xml");
 
-        const card = document.createElement('div');
-        card.className = "bg-white p-3.5 rounded-2xl shadow-sm border border-gray-200/80 flex items-center justify-between";
-        card.innerHTML = `
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-bold text-gray-800">${v.town}-${v.village}</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${v.completed ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}">${v.completed ? '已完成' : '待抽查'}</span>
-            </div>
-            <p class="text-[10px] text-gray-400 mt-1">${v.completed ? '抽查日期：' + v.actualDate : '預定日期：' + (v.scheduledDate || '本月排定')}</p>
-          </div>
-          <div class="flex gap-1.5">
-            <a href="https://www.google.com/maps/dir/?api=1&destination=${latLng[0]},${latLng[1]}" target="_blank" class="px-2.5 py-1.5 bg-blue-50 text-[#007AFF] rounded-xl text-xs font-bold">導航</a>
-            <button onclick="openInspectionModal('${encodeURIComponent(JSON.stringify(v))}')" class="px-3 py-1.5 bg-[#007AFF] text-white rounded-xl text-xs font-bold">${v.completed ? '檢視' : '抽查'}</button>
-          </div>
-        `;
-        cardContainer.appendChild(card);
+      const body = xmlDoc.getElementsByTagNameNS(W_NS, "body")[0];
+      const bodyPs = directChildren(body, "p");
+      const tbl = directChildren(body, "tbl")[0];
+      const trs = directChildren(tbl, "tr");
+
+      const [y, m, d] = params.inspectionDate.split("-").map(Number);
+      const rocYear = y - 1911;
+
+      // 1. 標題（14pt 粗體 標楷體 + Times New Roman）
+      const titleP = bodyPs[0];
+      clearRuns(titleP);
+      appendTextRun(xmlDoc, titleP, `${rocYear}年度南投縣每月村里複式動員抽查紀錄表`, { sizeHalfPt: 28, bold: true });
+
+      // 2. Row 0：檢查時間 & 檢查案號
+      const r0tcs = directChildren(trs[0], "tc");
+      const timeP = directChildren(r0tcs[1], "p")[0];
+      clearRuns(timeP);
+      appendTextRun(xmlDoc, timeP, ` ${rocYear} 年 ${String(m).padStart(2,"0")} 月 ${String(d).padStart(2,"0")} 日`);
+
+      const caseP = directChildren(r0tcs[3], "p")[0];
+      clearRuns(caseP);
+      appendTextRun(xmlDoc, caseP, params.caseNumber, { hintEastAsia: false });
+
+      // 3. Row 1：檢查村里 & 檢查單位
+      const r1tcs = directChildren(trs[1], "tc");
+      const villP = directChildren(r1tcs[1], "p")[0];
+      clearRuns(villP);
+      appendTextRun(xmlDoc, villP, `南投縣-${params.township}-${params.village}`, {
+        ascii: "標楷體", eastAsia: "標楷體", hAnsi: "標楷體", cs: "標楷體", hintEastAsia: false
       });
 
-      const badge = document.getElementById('pendingBadge');
-      if (pendingCount > 0) {
-        badge.textContent = pendingCount;
-        badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
-      }
-    }
+      const unitP = directChildren(r1tcs[3], "p")[0];
+      clearRuns(unitP);
+      appendTextRun(xmlDoc, unitP, params.inspectorUnit || "南投縣政府環境保護局");
 
-    function updateProgressHUD() {
-      const completedCnt = villageData.filter(v => v.completed).length;
-      document.getElementById('hudProgress').textContent = `進度：${completedCnt} / ${villageData.length} 里完成`;
-    }
-
-    function toggleDrawer(show) {
-      const drawer = document.getElementById('listDrawer');
-      const overlay = document.getElementById('drawerOverlay');
-      if (show) {
-        drawer.classList.remove('translate-x-full');
-        overlay.classList.remove('hidden');
-      } else {
-        drawer.classList.add('translate-x-full');
-        overlay.classList.add('hidden');
-      }
-    }
-
-    function locateUser() {
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(pos => {
-          const lat = pos.coords.latitude;
-          const lng = pos.coords.longitude;
-          map.flyTo([lat, lng], 15);
-          L.circleMarker([lat, lng], { radius: 8, fillColor: '#007AFF', color: '#fff', weight: 3, fillOpacity: 1 }).addTo(map).bindPopup("我的當前位置").openPopup();
-        }, () => showToast("無法取得 GPS 定位", "error"));
-      }
-    }
-
-    // 巡檢彈窗控制
-    function openInspectionModal(vJsonEncoded) {
-      currentTask = JSON.parse(decodeURIComponent(vJsonEncoded));
-      activeItems = {};
-      clearImageSlot('before');
-      clearImageSlot('after');
-
-      document.getElementById('modalTitle').textContent = `${currentTask.town}-${currentTask.village} 巡檢填報`;
-      document.getElementById('formVillageFull').textContent = currentTask.villageFull;
-
-      const now = new Date();
-      const rocYear = now.getFullYear() - 1911;
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
-      document.getElementById('formDate').textContent = `${rocYear} 年 ${m} 月 ${d} 日`;
-
-      renderActiveItems();
-      toggleDrawer(false);
-      document.getElementById('inspectionModal').classList.remove('hidden');
-    }
-
-    function closeInspectionModal() {
-      document.getElementById('inspectionModal').classList.add('hidden');
-    }
-
-    // 20 項缺失增減邏輯
-    function addItem() {
-      const sel = document.getElementById('itemSelector');
-      const key = sel.value;
-      if (!key) return;
-      activeItems[key] = (activeItems[key] || 0) + 1;
-      sel.value = "";
-      renderActiveItems();
-    }
-
-    function modifyItemCount(key, delta) {
-      if (activeItems[key] !== undefined) {
-        activeItems[key] += delta;
-        if (activeItems[key] <= 0) delete activeItems[key];
-        renderActiveItems();
-      }
-    }
-
-    function renderActiveItems() {
-      const container = document.getElementById('selectedItemsContainer');
-      const emptyTip = document.getElementById('emptyItemTip');
-      const keys = Object.keys(activeItems);
-
+      // 4. 20 項檢查類別數量
       let total = 0;
-      keys.forEach(k => total += activeItems[k]);
-      document.getElementById('totalCountDisplay').textContent = total;
+      for (const cat of CATEGORIES) {
+        const val = Math.max(0, parseInt(params.counts[cat.id], 10) || 0);
+        total += val;
+        const tcs = directChildren(trs[cat.rowIdx], "tc");
+        const p = directChildren(tcs[1], "p")[0];
+        clearRuns(p);
+        appendTextRun(xmlDoc, p, `　${val}　`, { underline: true });
+        appendTextRun(xmlDoc, p, "處", { underline: false });
+      }
 
-      if (keys.length === 0) {
-        emptyTip.classList.remove('hidden');
-        container.innerHTML = "";
-        container.appendChild(emptyTip);
+      // 5. Row 24：總計與合格／不合格
+      const r24tcs = directChildren(trs[24], "tc");
+      const totalP = directChildren(r24tcs[1], "p")[0];
+      clearRuns(totalP);
+      appendTextRun(xmlDoc, totalP, `　${total}　`, { underline: true });
+      appendTextRun(xmlDoc, totalP, "處", { underline: false });
+      appendBrRun(xmlDoc, totalP);
+
+      const kaiOpts = { ascii: "標楷體", eastAsia: "標楷體", hAnsi: "標楷體", hintEastAsia: false };
+      if (params.isQualified) {
+        appendWingdingsChecked(xmlDoc, totalP);
+        appendTextRun(xmlDoc, totalP, "合格", kaiOpts);
+        appendTextRun(xmlDoc, totalP, "　", { ...kaiOpts, hintEastAsia: true });
+        appendTextRun(xmlDoc, totalP, "□不合格", kaiOpts);
+      } else {
+        appendTextRun(xmlDoc, totalP, "□合格", kaiOpts);
+        appendTextRun(xmlDoc, totalP, "　", { ...kaiOpts, hintEastAsia: true });
+        appendWingdingsChecked(xmlDoc, totalP);
+        appendTextRun(xmlDoc, totalP, "不合格", kaiOpts);
+      }
+
+      // 寫回 XML 與左右兩張 4:3 照片（Row25 TC0=image1.jpeg, TC1=image2.jpeg）
+      const newXml = new XMLSerializer().serializeToString(xmlDoc);
+      zip.file("word/document.xml", newXml);
+      zip.file("word/media/image1.jpeg", params.leftWordImgBytes);
+      zip.file("word/media/image2.jpeg", params.rightWordImgBytes);
+
+      return await zip.generateAsync({
+        type: "blob",
+        mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      });
+    }
+
+    // ================= 工具函式 =================
+    function sanitize(s) {
+      return s.replace(/[\/:*?"<>|]/g, "_").trim();
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 1500);
+    }
+
+    async function shareFileOrDownload(blob, filename, mimeType) {
+      const file = new File([blob], filename, { type: mimeType });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: filename });
+          return;
+        } catch (err) {
+          if (err.name === "AbortError") return;
+        }
+      }
+      triggerDownload(blob, filename);
+    }
+
+    // ================= UI 互動 =================
+    function updateRocPreview() {
+      const v = document.getElementById("insp-date").value;
+      if (!v) return;
+      const [y, m, d] = v.split("-").map(Number);
+      document.getElementById("roc-preview").textContent = `Word 顯示：${y - 1911} 年 ${String(m).padStart(2,"0")} 月 ${String(d).padStart(2,"0")} 日`;
+    }
+
+    function bindPhotoSlot(key) {
+      const input = document.getElementById(`file-${key}`);
+      const prev = document.getElementById(`prev-${key}`);
+      const slot = document.getElementById(`slot-${key}`);
+      input.addEventListener("change", () => {
+        const file = input.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        prev.innerHTML = `<img src="${url}" alt="${key}" />`;
+        slot.classList.add("filled");
+      });
+    }
+
+    function bindSegment(containerId, stateKey) {
+      const group = document.getElementById(containerId);
+      group.querySelectorAll(".seg-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          group.querySelectorAll(".seg-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          state[stateKey] = btn.dataset.val;
+        });
+      });
+    }
+
+    function updateTotal() {
+      const total = Object.values(state.counts).reduce((a, b) => a + (Number(b) || 0), 0);
+      document.getElementById("total-count").textContent = total;
+    }
+
+    function setQualified(ok) {
+      state.isQualified = ok;
+      const bOk = document.getElementById("btn-ok");
+      const bNg = document.getElementById("btn-ng");
+      bOk.className = ok ? "qual-btn active-ok" : "qual-btn";
+      bOk.textContent = ok ? "☑ 合格" : "□ 合格";
+      bNg.className = !ok ? "qual-btn active-ng" : "qual-btn";
+      bNg.textContent = !ok ? "☑ 不合格" : "□ 不合格";
+    }
+
+    function renderCategories() {
+      const container = document.getElementById("categories-container");
+      container.innerHTML = "";
+      [1, 2].forEach(g => {
+        const h = document.createElement("div");
+        h.className = "group-header";
+        h.textContent = GROUP_TITLES[g];
+        container.appendChild(h);
+        const list = document.createElement("div");
+        list.className = "cat-list";
+        CATEGORIES.filter(c => c.group === g).forEach(cat => {
+          state.counts[cat.id] = 0;
+          const row = document.createElement("div");
+          row.className = "cat-item";
+          row.id = `row-${cat.id}`;
+          row.innerHTML = `
+            <div class="cat-name">${cat.no}, ${cat.label}</div>
+            <div class="stepper">
+              <button type="button" class="step-btn minus">－</button>
+              <input type="number" min="0" inputmode="numeric" class="step-val" value="0" />
+              <button type="button" class="step-btn plus">＋</button>
+            </div>
+          `;
+          const inp = row.querySelector(".step-val");
+          const setVal = (n) => {
+            const val = Math.max(0, parseInt(n, 10) || 0);
+            state.counts[cat.id] = val;
+            inp.value = val;
+            row.classList.toggle("nonzero", val > 0);
+            updateTotal();
+          };
+          row.querySelector(".minus").addEventListener("click", () => setVal(state.counts[cat.id] - 1));
+          row.querySelector(".plus").addEventListener("click", () => setVal(state.counts[cat.id] + 1));
+          inp.addEventListener("input", () => setVal(inp.value));
+          list.appendChild(row);
+        });
+        container.appendChild(list);
+      });
+    }
+
+    function resetForm(nextSeq) {
+      ["before", "during", "after"].forEach((k, idx) => {
+        const names = ["清理前", "清理中", "清理後"];
+        document.getElementById(`file-${k}`).value = "";
+        document.getElementById(`prev-${k}`).innerHTML = `<span>＋ 點此選擇</span><span>${names[idx]}</span>`;
+        document.getElementById(`slot-${k}`).classList.remove("filled");
+      });
+      document.getElementById("seq-no").value = nextSeq;
+      document.getElementById("case-number").value = "";
+      document.getElementById("village").value = "";
+      Object.keys(state.counts).forEach(id => {
+        state.counts[id] = 0;
+        const row = document.getElementById(`row-${id}`);
+        if (row) {
+          row.querySelector(".step-val").value = 0;
+          row.classList.remove("nonzero");
+        }
+      });
+      setQualified(true);
+      updateTotal();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function refreshQueueUI() {
+      const items = await dbGetAll();
+      document.getElementById("queue-count").textContent = items.length;
+      const list = document.getElementById("queue-list");
+      if (!items.length) {
+        list.innerHTML = `<div style="color:var(--muted);font-size:14px;text-align:center;padding:20px;">尚無暫存紀錄</div>`;
+        return;
+      }
+      list.innerHTML = "";
+      items.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "queue-item";
+        div.innerHTML = `
+          <div class="queue-top">
+            <div>
+              <div style="font-weight:700;font-size:15px;">${item.folderName}（${item.totalCount} 處／${item.isQualified ? "合格" : "不合格"}）</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">${item.docxFilename}</div>
+            </div>
+            <button type="button" class="btn-sm danger del-btn">刪除</button>
+          </div>
+          <div class="queue-actions">
+            <button type="button" class="btn-sm share-btn">分享 ZIP</button>
+            <button type="button" class="btn-sm outline zip-btn">下載 ZIP</button>
+            <button type="button" class="btn-sm outline docx-btn">只載 Word</button>
+          </div>
+        `;
+        div.querySelector(".share-btn").onclick = () => shareFileOrDownload(item.zipBlob, item.zipFilename, "application/zip");
+        div.querySelector(".zip-btn").onclick = () => triggerDownload(item.zipBlob, item.zipFilename);
+        div.querySelector(".docx-btn").onclick = () => triggerDownload(item.docxBlob, item.docxFilename);
+        div.querySelector(".del-btn").onclick = async () => {
+          await dbDelete(item.id);
+          await refreshQueueUI();
+        };
+        list.appendChild(div);
+      });
+    }
+
+    async function buildSingleZipStructureA({ docxBlob, docxFilename, folderName, photoBytesMap, nowDate }) {
+      const z = new JSZip();
+      // 結構 A：外層放 Word，旁邊放 {鄉鎮市}-{村里}/ 照片資料夾
+      z.file(docxFilename, docxBlob, { date: nowDate });
+      const folder = z.folder(folderName);
+      folder.file("清理前.jpg", photoBytesMap.before, { date: nowDate });
+      folder.file("清理中.jpg", photoBytesMap.during, { date: nowDate });
+      folder.file("清理後.jpg", photoBytesMap.after, { date: nowDate });
+      return await z.generateAsync({ type: "blob", mimeType: "application/zip" });
+    }
+
+    document.getElementById("generate-btn").addEventListener("click", async () => {
+      const fBefore = document.getElementById("file-before").files[0];
+      const fDuring = document.getElementById("file-during").files[0];
+      const fAfter = document.getElementById("file-after").files[0];
+      if (!fBefore || !fDuring || !fAfter) {
+        alert("請先選擇 清理前、清理中、清理後 3 張照片！");
+        return;
+      }
+      const village = sanitize(document.getElementById("village").value);
+      if (!village) {
+        alert("請填寫村里名稱（例如：林尾里、大庄村）！");
         return;
       }
 
-      emptyTip.classList.add('hidden');
-      container.innerHTML = keys.map(k => {
-        const count = activeItems[k];
-        const label = getItemLabel(k);
-        return `
-          <div class="flex items-center justify-between bg-gray-50 px-2.5 py-1.5 rounded-xl border border-gray-200">
-            <span class="font-medium text-gray-800 text-[11px] truncate max-w-[200px]">${label}</span>
-            <div class="flex items-center gap-1.5">
-              <button onclick="modifyItemCount('${k}', -1)" class="w-6 h-6 bg-gray-200 rounded-lg font-bold flex items-center justify-center active:scale-90">-</button>
-              <span class="font-bold text-xs w-5 text-center text-[#FF3B30]">${count}</span>
-              <button onclick="modifyItemCount('${k}', 1)" class="w-6 h-6 bg-gray-200 rounded-lg font-bold flex items-center justify-center active:scale-90">+</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function getItemLabel(key) {
-      const opt = document.querySelector(`#itemSelector option[value="${key}"]`);
-      return opt ? opt.textContent : key;
-    }
-
-    // ==============================================================================
-    // iOS 原生 Action Sheet 與照片優化引擎
-    // ==============================================================================
-    function openPhotoPicker(slot) {
-      activeTargetSlot = slot;
-      const titleText = (slot === 'before') ? "選擇【改善前】相片來源" : "選擇【改善後】相片來源";
-      document.getElementById('actionSheetTitle').textContent = titleText;
-      document.getElementById('actionSheetModal').classList.remove('hidden');
-    }
-
-    function closeActionSheet() {
-      document.getElementById('actionSheetModal').classList.add('hidden');
-    }
-
-    function triggerFilePicker(mode) {
-      closeActionSheet();
-      const inputId = (mode === 'camera') ? 'cameraInput' : 'albumInput';
-      const fileInput = document.getElementById(inputId);
-      fileInput.value = ""; // 重設以支援重複選取相同檔案
-      fileInput.click();
-    }
-
-    async function onFileSelected(input) {
-      if (!input.files || !input.files[0] || !activeTargetSlot) return;
-      const file = input.files[0];
-      const slot = activeTargetSlot;
-
-      const spinner = document.getElementById(`${slot}Spinner`);
-      spinner.classList.remove('hidden');
+      const btn = document.getElementById("generate-btn");
+      btn.disabled = true;
+      btn.textContent = "正在改寫拍攝時間與產出 Word...";
 
       try {
-        const base64Jpeg = await processImageFile(file);
-        if (slot === 'before') {
-          imgBeforeBase64 = base64Jpeg;
-          document.getElementById('beforeImg').src = base64Jpeg;
-          document.getElementById('beforePreviewContainer').classList.remove('hidden');
-          document.getElementById('beforePlaceholder').classList.add('hidden');
-        } else {
-          imgAfterBase64 = base64Jpeg;
-          document.getElementById('afterImg').src = base64Jpeg;
-          document.getElementById('afterPreviewContainer').classList.remove('hidden');
-          document.getElementById('afterPlaceholder').classList.add('hidden');
-        }
+        const nowDate = new Date();
+        const rewriteExif = document.getElementById("rewrite-exif").checked;
+        const township = sanitize(document.getElementById("township").value);
+        const seqNo = sanitize(document.getElementById("seq-no").value) || "01";
+        const inspDate = document.getElementById("insp-date").value;
+        const caseNumber = document.getElementById("case-number").value.trim();
+        const inspectorUnit = document.getElementById("inspector-unit").value.trim();
+
+        const [pBefore, pDuring, pAfter] = await Promise.all([
+          processPhotoWithExif(fBefore, nowDate, rewriteExif),
+          processPhotoWithExif(fDuring, nowDate, rewriteExif),
+          processPhotoWithExif(fAfter, nowDate, rewriteExif),
+        ]);
+
+        const imgMap = { before: pBefore.img, during: pDuring.img, after: pAfter.img };
+        const bytesMap = { before: pBefore.bytes, during: pDuring.bytes, after: pAfter.bytes };
+
+        const leftWordImgBytes = prepareWord4x3Bytes(imgMap[state.wordLeft]);
+        const rightWordImgBytes = prepareWord4x3Bytes(imgMap[state.wordRight]);
+
+        const docxBlob = await buildWordDocxBlob({
+          inspectionDate: inspDate,
+          caseNumber,
+          township,
+          village,
+          inspectorUnit,
+          counts: state.counts,
+          isQualified: state.isQualified,
+          leftWordImgBytes,
+          rightWordImgBytes,
+        });
+
+        const [, mm, dd] = inspDate.split("-");
+        const folderName = `${township}-${village}`;
+        const docxFilename = `${seqNo}.${mm}${dd}南投縣-${township}-${village}.docx`;
+        const zipFilename = `${seqNo}.${mm}${dd}_${folderName}.zip`;
+
+        const zipBlob = await buildSingleZipStructureA({
+          docxBlob,
+          docxFilename,
+          folderName,
+          photoBytesMap: bytesMap,
+          nowDate,
+        });
+
+        const totalCount = Object.values(state.counts).reduce((a, b) => a + (Number(b) || 0), 0);
+        const record = {
+          id: String(Date.now()),
+          createdAt: Date.now(),
+          folderName,
+          docxFilename,
+          zipFilename,
+          totalCount,
+          isQualified: state.isQualified,
+          docxBlob,
+          zipBlob,
+          photoBefore: bytesMap.before,
+          photoDuring: bytesMap.during,
+          photoAfter: bytesMap.after,
+        };
+        await dbAdd(record);
+        await refreshQueueUI();
+        state.lastResult = record;
+
+        const nextNum = (parseInt(seqNo, 10) || 0) + 1;
+        const nextSeq = String(nextNum).padStart(2, "0");
+
+        document.getElementById("modal-summary").innerHTML =
+          `<b>壓縮檔結構（結構 A）：</b><br>` +
+          `📄 ${docxFilename}<br>` +
+          `📁 ${folderName}/（清理前.jpg、清理中.jpg、清理後.jpg）<br>` +
+          `<b>總計：</b>${totalCount} 處（${state.isQualified ? "合格" : "不合格"}）<br>` +
+          `<b>拍攝日期 (EXIF)：</b>${rewriteExif ? "已改寫為當下時間" : "維持原檔"}`;
+
+        document.getElementById("modal-share-btn").onclick = () => shareFileOrDownload(zipBlob, zipFilename, "application/zip");
+        document.getElementById("modal-download-zip-btn").onclick = () => triggerDownload(zipBlob, zipFilename);
+        document.getElementById("modal-download-docx-btn").onclick = () => triggerDownload(docxBlob, docxFilename);
+        document.getElementById("modal-next-btn").onclick = () => {
+          document.getElementById("result-modal").classList.remove("show");
+          resetForm(nextSeq);
+        };
+        document.getElementById("result-modal").classList.add("show");
       } catch (err) {
-        showToast("相片解析異常，請重新選取", "error");
+        alert("產檔失敗：" + err.message);
+        console.error(err);
       } finally {
-        spinner.classList.add('hidden');
+        btn.disabled = false;
+        btn.textContent = "產出 Word 與照片資料夾（結構 A）";
       }
-    }
+    });
 
-    // 利用 createImageBitmap 自動校正 EXIF 轉向與長邊降採樣
-    function processImageFile(file) {
-      return new Promise((resolve, reject) => {
-        const blobUrl = URL.createObjectURL(file);
-        const img = new Image();
-        img.onload = () => {
-          URL.revokeObjectURL(blobUrl);
-          let w = img.naturalWidth || img.width;
-          let h = img.naturalHeight || img.height;
-          const maxDim = 1280;
+    document.getElementById("toggle-queue-btn").addEventListener("click", async () => {
+      await refreshQueueUI();
+      const qv = document.getElementById("queue-view");
+      const fv = document.getElementById("form-view");
+      const bb = document.getElementById("bottom-bar");
+      const showingQueue = !qv.classList.contains("hidden");
+      qv.classList.toggle("hidden", showingQueue);
+      fv.classList.toggle("hidden", !showingQueue);
+      bb.classList.toggle("hidden", !showingQueue);
+    });
 
-          if (w > maxDim || h > maxDim) {
-            if (w > h) {
-              h = Math.round((h * maxDim) / w);
-              w = maxDim;
-            } else {
-              w = Math.round((w * maxDim) / h);
-              h = maxDim;
-            }
+    document.getElementById("back-to-form-btn").addEventListener("click", () => {
+      document.getElementById("queue-view").classList.add("hidden");
+      document.getElementById("form-view").classList.remove("hidden");
+      document.getElementById("bottom-bar").classList.remove("hidden");
+    });
+
+    document.getElementById("export-all-btn").addEventListener("click", async () => {
+      const items = await dbGetAll();
+      if (!items.length) {
+        alert("目前沒有暫存紀錄可打包！");
+        return;
+      }
+      const btn = document.getElementById("export-all-btn");
+      btn.disabled = true;
+      btn.textContent = "打包全部村里中...";
+      try {
+        const bigZip = new JSZip();
+        const usedFolders = new Set();
+        for (const item of items) {
+          const dt = new Date(item.createdAt);
+          bigZip.file(item.docxFilename, item.docxBlob, { date: dt });
+          let fName = item.folderName;
+          let idx = 2;
+          while (usedFolders.has(fName)) {
+            fName = `${item.folderName}_${idx++}`;
           }
-
-          const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
-
-          // 導出高品質無浮水印 JPEG Base64
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-          resolve(dataUrl);
-        };
-        img.onerror = () => {
-          URL.revokeObjectURL(blobUrl);
-          reject(new Error("影像載入失敗"));
-        };
-        img.src = blobUrl;
-      });
-    }
-
-    function removeImage(slot, event) {
-      if (event) event.stopPropagation();
-      clearImageSlot(slot);
-    }
-
-    function clearImageSlot(slot) {
-      if (slot === 'before') {
-        imgBeforeBase64 = "";
-        document.getElementById('beforeImg').src = "";
-        document.getElementById('beforePreviewContainer').classList.add('hidden');
-        document.getElementById('beforePlaceholder').classList.remove('hidden');
-      } else {
-        imgAfterBase64 = "";
-        document.getElementById('afterImg').src = "";
-        document.getElementById('afterPreviewContainer').classList.add('hidden');
-        document.getElementById('afterPlaceholder').classList.remove('hidden');
+          usedFolders.add(fName);
+          const f = bigZip.folder(fName);
+          f.file("清理前.jpg", item.photoBefore, { date: dt });
+          f.file("清理中.jpg", item.photoDuring, { date: dt });
+          f.file("清理後.jpg", item.photoAfter, { date: dt });
+        }
+        const today = new Date();
+        const mm = String(today.getMonth()+1).padStart(2, "0");
+        const dd = String(today.getDate()).padStart(2, "0");
+        const allFilename = `孳生源複式_${mm}${dd}_全部${items.length}筆.zip`;
+        const allBlob = await bigZip.generateAsync({ type: "blob", mimeType: "application/zip" });
+        await shareFileOrDownload(allBlob, allFilename, "application/zip");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "一次打包全部村里成 1 個總 ZIP";
       }
-    }
+    });
 
-    function viewFullscreenImage(slot) {
-      const src = (slot === 'before') ? imgBeforeBase64 : imgAfterBase64;
-      if (src) {
-        document.getElementById('lightboxImg').src = src;
-        document.getElementById('lightboxModal').classList.remove('hidden');
-      }
-    }
+    document.getElementById("clear-all-btn").addEventListener("click", async () => {
+      if (!confirm("確定要清空本機暫存清單嗎？")) return;
+      await dbClear();
+      await refreshQueueUI();
+    });
 
-    function closeLightbox() {
-      document.getElementById('lightboxModal').classList.add('hidden');
-    }
-
-    // 提交巡檢
-    async function submitInspection() {
-      const submitBtn = document.getElementById('submitBtn');
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = `<span>上傳中，請稍候...</span>`;
+    // 初始化
+    (async function init() {
+      ["before", "during", "after"].forEach(bindPhotoSlot);
+      bindSegment("pick-left", "wordLeft");
+      bindSegment("pick-right", "wordRight");
+      document.getElementById("btn-ok").addEventListener("click", () => setQualified(true));
+      document.getElementById("btn-ng").addEventListener("click", () => setQualified(false));
+      document.getElementById("insp-date").addEventListener("change", updateRocPreview);
 
       const now = new Date();
-      const rocYear = now.getFullYear() - 1911;
-      const mStr = String(now.getMonth() + 1).padStart(2, '0');
-      const dStr = String(now.getDate()).padStart(2, '0');
-      const dateStr = `${rocYear}.${mStr}.${dStr}`;
-      const month = document.getElementById('monthSelect').value;
-      const status = document.querySelector('input[name="qualifyRadio"]:checked').value;
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth()+1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      document.getElementById("insp-date").value = `${yyyy}-${mm}-${dd}`;
+      updateRocPreview();
 
-      const payload = {
-        month: parseInt(month, 10),
-        date: dateStr,
-        town: currentTask.town,
-        village: currentTask.village,
-        villageFull: currentTask.villageFull,
-        unit: "南投縣政府環境保護局",
-        caseNumber: "",
-        status: status,
-        items: activeItems,
-        imgBefore: imgBeforeBase64,
-        imgAfter: imgAfterBase64
-      };
-
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 25000);
-
-        await fetch(GAS_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload),
-          signal: controller.signal
-        });
-        clearTimeout(timeoutId);
-
-        currentTask.completed = true;
-        currentTask.actualDate = dateStr;
-        renderMarkersAndList();
-        updateProgressHUD();
-
-        closeInspectionModal();
-        showToast("✓ 巡檢已同步，Word產檔排程中！", "success");
-
-      } catch (err) {
-        currentTask.completed = true;
-        currentTask.actualDate = dateStr;
-        renderMarkersAndList();
-        updateProgressHUD();
-
-        closeInspectionModal();
-        showToast("✓ 巡檢資料已送出！", "success");
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = `<span>提交巡檢並排程產檔</span>`;
-      }
-    }
-
-    function showToast(msg, type) {
-      const toast = document.getElementById('toast');
-      const toastMsg = document.getElementById('toastMsg');
-      const toastIcon = document.getElementById('toastIcon');
-      toastMsg.textContent = msg;
-      toastIcon.textContent = (type === 'success') ? '✓' : (type === 'error' ? '✕' : 'ℹ');
-      toast.classList.remove('hidden');
-      setTimeout(() => toast.classList.add('hidden'), 3500);
-    }
+      const sel = document.getElementById("township");
+      TOWNSHIPS.forEach(t => {
+        const opt = document.createElement("option");
+        opt.value = t;
+        opt.textContent = t;
+        sel.appendChild(opt);
+      });
+      renderCategories();
+      await refreshQueueUI();
+      const items = await dbGetAll();
+      document.getElementById("seq-no").value = String(items.length + 1).padStart(2, "0");
+    })();
   </script>
 </body>
 </html>

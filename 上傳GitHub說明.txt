@@ -1,0 +1,26 @@
+==================================================
+南投縣孳生源複式紀錄 App（GitHub Pages 純前端免伺服器版）
+==================================================
+
+一、3 分鐘免費上架到 GitHub Pages（免寫程式指令）
+1. 登入 GitHub，按右上角「+」→「New repository」。
+2. Repository name 取個英文名稱（例如 dengue-app），權限選 Public，按「Create repository」。
+3. 進入新倉庫後，點「uploading an existing file」，把本資料夾內的 4 個檔案全部拖進去上傳：
+   - index.html
+   - template.docx
+   - manifest.json
+   - icon.svg
+   按底部綠色「Commit changes」。
+4. 點上方「Settings」→ 左側「Pages」→ Branch 選「main」、資料夾選「/ (root)」→ 按「Save」。
+5. 等約 1 分鐘重新整理，頁面最上方會出現你的永久固定網址：
+   https://你的GitHub帳號.github.io/dengue-app/
+
+二、大家怎麼用（iPhone / Android / 電腦皆可）
+1. 把這個永久固定網址傳給自己或同事。
+2. iPhone 用 Safari 打開 → 點底部「分享」→「加入主畫面」，就變成免上架的 iOS App！
+3. 選取 清理前／清理中／清理後 3 張照片、勾選 Word 左右格、填寫村里與類別處數，按下產出即可：
+   - 產出的 ZIP 為「結構 A」：
+     * 外層：01.1202南投縣-集集鎮-林尾里.docx（100% 範例版面）
+     * 資料夾：集集鎮-林尾里/（內含 清理前.jpg、清理中.jpg、清理後.jpg，EXIF 拍攝日期已自動改寫為當下時間）
+   - 可點「分享」直接存到 iCloud／Google 雲端硬碟／OneDrive 或傳到自己的一人 LINE 群組，回到自己電腦就能直接下載解壓縮！
+   - 也可在外連續填寫多個村里，最後點右上角「已暫存清單」→「一次打包全部村里成 1 個總 ZIP」。
