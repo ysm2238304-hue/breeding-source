@@ -423,15 +423,45 @@
       });
     }
 
+    function renderScaledJpeg(img, maxSide, quality) {
+      let w = img.naturalWidth;
+      let h = img.naturalHeight;
+      const longest = Math.max(w, h);
+      if (longest > maxSide) {
+        const scale = maxSide / longest;
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+      return canvas.toDataURL("image/jpeg", quality);
+    }
+
+    function estimateDataUrlBytes(dataUrl) {
+      const base64 = dataUrl.split(",")[1] || "";
+      return Math.floor((base64.length * 3) / 4);
+    }
+
     async function processPhotoWithExif(file, nowDate, rewriteExif) {
       const img = await loadImageFromFile(file);
-      const canvas = document.createElement("canvas");
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(img, 0, 0);
-      let jpegDataUrl = canvas.toDataURL("image/jpeg", 0.94);
+      const MAX_BYTES = 950 * 1024; // 目標壓在 950 KB 以下，保留寫入 EXIF 緩衝，確保最終 < 1 MB
+      const sideSteps = [1600, 1280, 1024];
+      let jpegDataUrl = "";
 
+      outer:
+      for (const maxSide of sideSteps) {
+        for (let q = 0.88; q >= 0.50; q -= 0.06) {
+          jpegDataUrl = renderScaledJpeg(img, maxSide, Number(q.toFixed(2)));
+          if (estimateDataUrlBytes(jpegDataUrl) <= MAX_BYTES) {
+            break outer;
+          }
+        }
+      }
+
+      // 壓縮完成後，最後才寫入 EXIF 拍攝日期，避免被重壓洗掉
       if (rewriteExif && typeof piexif !== "undefined") {
         const dtStr = formatExifDateTime(nowDate);
         const exifObj = {
@@ -450,9 +480,11 @@
         const exifBytes = piexif.dump(exifObj);
         jpegDataUrl = piexif.insert(exifBytes, jpegDataUrl);
       }
+      const bytes = dataUrlToUint8Array(jpegDataUrl);
       return {
         img,
-        bytes: dataUrlToUint8Array(jpegDataUrl),
+        bytes,
+        sizeKB: Math.round(bytes.length / 1024),
       };
     }
 
@@ -929,7 +961,10 @@
         document.getElementById("modal-summary").innerHTML =
           `<b>已產出內容：</b><br>` +
           `📄 ${docxFilename}<br>` +
-          `📁 ${folderName}/（清理前.jpg、清理中.jpg、清理後.jpg）<br>` +
+          `📁 ${folderName}/<br>` +
+          `　• 清理前.jpg（${pBefore.sizeKB} KB）<br>` +
+          `　• 清理中.jpg（${pDuring.sizeKB} KB）<br>` +
+          `　• 清理後.jpg（${pAfter.sizeKB} KB）<br>` +
           `<b>總計：</b>${totalCount} 處（${state.isQualified ? "合格" : "不合格"}）<br>` +
           `<b>拍攝日期 (EXIF)：</b>${rewriteExif ? "已改寫為當下時間" : "維持原檔"}`;
 
