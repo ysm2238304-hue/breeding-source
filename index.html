@@ -269,7 +269,7 @@
         <button type="button" class="btn-sm outline" id="back-to-form-btn">返回填寫</button>
       </div>
       <p style="font-size:13px;color:var(--muted);margin:0 0 12px;">
-        每筆 ZIP 解壓縮皆為結構 A：外層放 Word 檔，旁邊放「鄉鎮市-村里」照片資料夾（內含 清理前.jpg／清理中.jpg／清理後.jpg）。
+        每筆 ZIP 解壓縮皆包含 Word 紀錄表與「鄉鎮市-村里」照片資料夾（內含 清理前.jpg／清理中.jpg／清理後.jpg）。
       </p>
       <div style="display:flex;gap:8px;margin-bottom:12px;">
         <button type="button" class="btn-sm" id="export-all-btn" style="flex:1;padding:11px;">一次打包全部村里成 1 個總 ZIP</button>
@@ -280,7 +280,7 @@
   </main>
 
   <div class="bottom-bar" id="bottom-bar">
-    <button type="button" class="submit-btn" id="generate-btn">產出 Word 與照片資料夾（結構 A）</button>
+    <button type="button" class="submit-btn" id="generate-btn">產出 Word 與照片資料夾</button>
   </div>
 
   <!-- 產檔完成視窗 -->
@@ -289,10 +289,8 @@
       <h2>產檔完成！</h2>
       <p id="modal-summary"></p>
       <div class="modal-actions">
-        <button type="button" class="submit-btn" id="modal-share-btn">分享／存到 LINE・iCloud・雲端硬碟</button>
-        <button type="button" class="btn-outline" id="modal-download-zip-btn">直接下載 ZIP（含 Word＋照片資料夾）</button>
-        <button type="button" class="btn-outline" id="modal-download-docx-btn">只下載 Word 檔 (.docx)</button>
-        <button type="button" class="btn-outline" style="border-color:#cbd5e1;color:#475569;" id="modal-next-btn">繼續填寫下一筆（自動序號 +1）</button>
+        <button type="button" class="submit-btn" id="modal-share-btn">下載／分享檔案（ZIP）</button>
+        <button type="button" class="btn-outline" id="modal-next-btn">繼續填寫下一筆</button>
       </div>
     </div>
   </div>
@@ -819,14 +817,10 @@
             <button type="button" class="btn-sm danger del-btn">刪除</button>
           </div>
           <div class="queue-actions">
-            <button type="button" class="btn-sm share-btn">分享 ZIP</button>
-            <button type="button" class="btn-sm outline zip-btn">下載 ZIP</button>
-            <button type="button" class="btn-sm outline docx-btn">只載 Word</button>
+            <button type="button" class="btn-sm share-btn">下載／分享檔案（ZIP）</button>
           </div>
         `;
         div.querySelector(".share-btn").onclick = () => shareFileOrDownload(item.zipBlob, item.zipFilename, "application/zip");
-        div.querySelector(".zip-btn").onclick = () => triggerDownload(item.zipBlob, item.zipFilename);
-        div.querySelector(".docx-btn").onclick = () => triggerDownload(item.docxBlob, item.docxFilename);
         div.querySelector(".del-btn").onclick = async () => {
           await dbDelete(item.id);
           await refreshQueueUI();
@@ -933,15 +927,13 @@
         const nextSeq = String(nextNum).padStart(2, "0");
 
         document.getElementById("modal-summary").innerHTML =
-          `<b>壓縮檔結構（結構 A）：</b><br>` +
+          `<b>已產出內容：</b><br>` +
           `📄 ${docxFilename}<br>` +
           `📁 ${folderName}/（清理前.jpg、清理中.jpg、清理後.jpg）<br>` +
           `<b>總計：</b>${totalCount} 處（${state.isQualified ? "合格" : "不合格"}）<br>` +
           `<b>拍攝日期 (EXIF)：</b>${rewriteExif ? "已改寫為當下時間" : "維持原檔"}`;
 
         document.getElementById("modal-share-btn").onclick = () => shareFileOrDownload(zipBlob, zipFilename, "application/zip");
-        document.getElementById("modal-download-zip-btn").onclick = () => triggerDownload(zipBlob, zipFilename);
-        document.getElementById("modal-download-docx-btn").onclick = () => triggerDownload(docxBlob, docxFilename);
         document.getElementById("modal-next-btn").onclick = () => {
           document.getElementById("result-modal").classList.remove("show");
           resetForm(nextSeq);
@@ -952,7 +944,7 @@
         console.error(err);
       } finally {
         btn.disabled = false;
-        btn.textContent = "產出 Word 與照片資料夾（結構 A）";
+        btn.textContent = "產出 Word 與照片資料夾";
       }
     });
 
